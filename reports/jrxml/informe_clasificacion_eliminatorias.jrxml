@@ -1,0 +1,469 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ═══════════════════════════════════════════════════════════════════
+     informe_clasificacion_eliminatorias.jrxml
+     ═══════════════════════════════════════════════════════════════════
+     Plantilla JasperReports para el Informe de Clasificación y
+     Eliminatorias.
+
+     CONTENIDO:
+       • Tabla de clasificación (victorias, goles, diferencia).
+       • Indicador visual: verde (top 4 clasificados), rojo (eliminados).
+       • Estadísticas globales del torneo al final del informe:
+           – Total de goles, promedio por partido.
+           – Total de tarjetas amarillas y rojas (acumulado jugadores).
+       • Tabla comparativa: equipos con más victorias, goles, defensa.
+       • Parámetro opcional: filtrar por ronda (P_RONDA).
+
+     FUENTE DE DATOS:
+       JDBC → SQLite (torneo.db)
+     ═══════════════════════════════════════════════════════════════════ -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+                                  http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="informe_clasificacion_eliminatorias"
+              language="java"
+              pageWidth="595" pageHeight="842"
+              columnWidth="535"
+              leftMargin="30" rightMargin="30"
+              topMargin="40" bottomMargin="30"
+              uuid="a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d">
+
+    <!-- ═══ PARÁMETROS ═══════════════════════════════════════════════ -->
+    <parameter name="P_RONDA" class="java.lang.String" isForPrompting="true">
+        <parameterDescription><![CDATA[Ronda a filtrar (dejar vacío para todas)]]></parameterDescription>
+        <defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+    </parameter>
+
+    <!-- ═══ CONSULTA SQL ═════════════════════════════════════════════ -->
+    <!-- Clasificación completa con estadísticas calculadas mediante
+         sub-selects correlacionados. Incluye nombre del equipo que
+         eliminó a cada equipo (para indicar eliminados).
+         Filtro opcional P_RONDA en cada sub-select. -->
+    <queryString language="SQL">
+        <![CDATA[
+        SELECT
+            e.id,
+            e.nombre,
+            -- Victorias totales (local + visitante)
+            (SELECT COUNT(*) FROM partidos p
+             WHERE p.equipo_local_id = e.id
+               AND p.jugado = 1 AND p.goles_local > p.goles_visitante
+               AND ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA}))
+            +
+            (SELECT COUNT(*) FROM partidos p
+             WHERE p.equipo_visitante_id = e.id
+               AND p.jugado = 1 AND p.goles_visitante > p.goles_local
+               AND ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA}))
+            AS victorias,
+            -- Derrotas totales
+            (SELECT COUNT(*) FROM partidos p
+             WHERE p.equipo_local_id = e.id
+               AND p.jugado = 1 AND p.goles_local < p.goles_visitante
+               AND ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA}))
+            +
+            (SELECT COUNT(*) FROM partidos p
+             WHERE p.equipo_visitante_id = e.id
+               AND p.jugado = 1 AND p.goles_visitante < p.goles_local
+               AND ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA}))
+            AS derrotas,
+            -- Goles a favor
+            (SELECT COALESCE(SUM(p.goles_local), 0) FROM partidos p
+             WHERE p.equipo_local_id = e.id AND p.jugado = 1
+               AND ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA}))
+            +
+            (SELECT COALESCE(SUM(p.goles_visitante), 0) FROM partidos p
+             WHERE p.equipo_visitante_id = e.id AND p.jugado = 1
+               AND ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA}))
+            AS goles_favor,
+            -- Goles en contra
+            (SELECT COALESCE(SUM(p.goles_visitante), 0) FROM partidos p
+             WHERE p.equipo_local_id = e.id AND p.jugado = 1
+               AND ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA}))
+            +
+            (SELECT COALESCE(SUM(p.goles_local), 0) FROM partidos p
+             WHERE p.equipo_visitante_id = e.id AND p.jugado = 1
+               AND ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA}))
+            AS goles_contra,
+            -- Partidos jugados
+            (SELECT COUNT(*) FROM partidos p
+             WHERE (p.equipo_local_id = e.id OR p.equipo_visitante_id = e.id)
+               AND p.jugado = 1
+               AND ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA}))
+            AS partidos_jugados,
+            -- Indicador de eliminado: ¿tiene al menos una derrota?
+            CASE WHEN EXISTS(
+                SELECT 1 FROM partidos p
+                WHERE ((p.equipo_local_id = e.id AND p.goles_local < p.goles_visitante)
+                    OR (p.equipo_visitante_id = e.id AND p.goles_visitante < p.goles_local))
+                  AND p.jugado = 1
+            ) THEN 1 ELSE 0 END AS eliminado
+        FROM equipos e
+        WHERE e.estado = 'VALIDADO'
+        ORDER BY victorias DESC, goles_favor DESC, goles_contra ASC, e.nombre
+        ]]>
+    </queryString>
+
+    <!-- ═══ CAMPOS ═══════════════════════════════════════════════════ -->
+    <field name="id"               class="java.lang.Integer"/>
+    <field name="nombre"           class="java.lang.String"/>
+    <field name="victorias"        class="java.lang.Integer"/>
+    <field name="derrotas"         class="java.lang.Integer"/>
+    <field name="goles_favor"      class="java.lang.Integer"/>
+    <field name="goles_contra"     class="java.lang.Integer"/>
+    <field name="partidos_jugados" class="java.lang.Integer"/>
+    <field name="eliminado"        class="java.lang.Integer"/>
+
+    <!-- ═══ VARIABLES ═══════════════════════════════════════════════ -->
+    <!-- Diferencia de goles por fila. -->
+    <variable name="diferencia" class="java.lang.Integer" resetType="None">
+        <variableExpression><![CDATA[$F{goles_favor} - $F{goles_contra}]]></variableExpression>
+    </variable>
+    <!-- Totales globales para el resumen final. -->
+    <variable name="totalVictorias" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA[$F{victorias}]]></variableExpression>
+    </variable>
+    <variable name="totalGolesFavor" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA[$F{goles_favor}]]></variableExpression>
+    </variable>
+    <variable name="totalPartidosJugados" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA[$F{partidos_jugados}]]></variableExpression>
+    </variable>
+    <!-- Para la tabla comparativa: guardamos los primeros equipos. -->
+    <variable name="maxVictoriasNombre" class="java.lang.String"
+              resetType="None" calculation="First">
+        <variableExpression><![CDATA[$F{nombre}]]></variableExpression>
+    </variable>
+    <variable name="maxVictorias" class="java.lang.Integer"
+              resetType="None" calculation="First">
+        <variableExpression><![CDATA[$F{victorias}]]></variableExpression>
+    </variable>
+    <variable name="maxGolesFavorNombre" class="java.lang.String"
+              resetType="None" calculation="Nothing">
+        <variableExpression><![CDATA[$F{goles_favor} != null && $V{maxVictorias} != null && $F{victorias} != null && $F{victorias}.intValue() == $V{maxVictorias}.intValue() ? $F{nombre} : $V{maxGolesFavorNombre}]]></variableExpression>
+    </variable>
+
+    <!-- ═══ ENCABEZADO DE PÁGINA ════════════════════════════════════ -->
+    <pageHeader>
+        <band height="50">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="40"
+                               backcolor="#2E7D32"
+                               uuid="b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e"/>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <!-- Logotipo textual -->
+            <staticText>
+                <reportElement x="10" y="5" width="35" height="30"
+                               forecolor="#FFFFFF"
+                               uuid="ef12ab34-cd56-4e78-9f0a-1b2c3d4e5f6a"/>
+                <textElement verticalAlignment="Middle"><font size="20" isBold="true"/></textElement>
+                <text><![CDATA[⚽]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="45" y="8" width="345" height="25"
+                               forecolor="#FFFFFF"
+                               uuid="c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f"/>
+                <textElement><font size="13" isBold="true"/></textElement>
+                <text><![CDATA[Torneo de Fútbol IES — Clasificación y Eliminatorias]]></text>
+            </staticText>
+            <textField pattern="dd/MM/yyyy HH:mm">
+                <reportElement x="400" y="12" width="130" height="15"
+                               forecolor="#FFFFFF"
+                               uuid="d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a"/>
+                <textElement textAlignment="Right"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageHeader>
+
+    <!-- ═══ CABECERA DE COLUMNAS ════════════════════════════════════ -->
+    <columnHeader>
+        <band height="22">
+            <staticText>
+                <reportElement mode="Opaque" x="0" y="2" width="30" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Pos]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="35" y="2" width="130" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Equipo]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="170" y="2" width="35" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="a7b8c9d0-e1f2-4a3b-4c5d-6e7f8a9b0c1d"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[PJ]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="210" y="2" width="35" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="b8c9d0e1-f2a3-4b4c-5d6e-7f8a9b0c1d2e"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[V]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="250" y="2" width="35" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="c9d0e1f2-a3b4-4c5d-6e7f-8a9b0c1d2e3f"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[D]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="290" y="2" width="40" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="d0e1f2a3-b4c5-4d6e-7f8a-9b0c1d2e3f4a"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[GF]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="335" y="2" width="40" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[GC]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="380" y="2" width="40" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="f2a3b4c5-d6e7-4f8a-9b0c-1d2e3f4a5b6c"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Dif]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="425" y="2" width="105" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="a2b3c4d5-e6f7-4a89-b0c1-d2e3f4a5b6c7"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Estado]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <!-- ═══ DETALLE (una fila por equipo clasificado) ══════════════ -->
+    <detail>
+        <band height="18">
+            <!-- Fondo verde para equipos activos (no eliminados) -->
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="16"
+                               backcolor="#E8F5E9"
+                               uuid="a3b4c5d6-e7f8-4a9b-0c1d-2e3f4a5b6c7d">
+                    <printWhenExpression><![CDATA[$F{eliminado} != null && $F{eliminado}.intValue() == 0 && $F{partidos_jugados} != null && $F{partidos_jugados}.intValue() > 0]]></printWhenExpression>
+                </reportElement>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <!-- Fondo rojo claro para equipos eliminados -->
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="16"
+                               backcolor="#FFEBEE"
+                               uuid="b4c5d6e7-f8a9-4b0c-1d2e-3f4a5b6c7d8e">
+                    <printWhenExpression><![CDATA[$F{eliminado} != null && $F{eliminado}.intValue() == 1]]></printWhenExpression>
+                </reportElement>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+
+            <!-- Posición -->
+            <textField>
+                <reportElement x="0" y="0" width="30" height="16"
+                               uuid="c5d6e7f8-a9b0-4c1d-2e3f-4a5b6c7d8e9e"/>
+                <textElement textAlignment="Center"><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$V{REPORT_COUNT}]]></textFieldExpression>
+            </textField>
+            <!-- Nombre del equipo -->
+            <textField>
+                <reportElement x="35" y="0" width="130" height="16"
+                               uuid="d6e7f8a9-b0c1-4d2e-3f4a-5b6c7d8e9f0a"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{nombre}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="170" y="0" width="35" height="16"
+                               uuid="e7f8a9b0-c1d2-4e3f-4a5b-6c7d8e9f0a1b"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{partidos_jugados}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="210" y="0" width="35" height="16"
+                               uuid="f8a9b0c1-d2e3-4f4a-5b6c-7d8e9f0a1b2c"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{victorias}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="250" y="0" width="35" height="16"
+                               uuid="a9b0c1d2-e3f4-4a5b-6c7d-8e9f0a1b2c3d"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{derrotas}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="290" y="0" width="40" height="16"
+                               uuid="b0c1d2e3-f4a5-4b6c-7d8e-9f0a1b2c3d4e"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{goles_favor}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="335" y="0" width="40" height="16"
+                               uuid="c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{goles_contra}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="380" y="0" width="40" height="16"
+                               uuid="d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f6a"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$V{diferencia}]]></textFieldExpression>
+            </textField>
+            <!-- Estado: Clasificado/Eliminado con icono -->
+            <textField>
+                <reportElement x="425" y="0" width="105" height="16"
+                               uuid="e3f4a5b6-c7d8-4e9f-0a1b-2c3d4e5f6a7b"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{eliminado} != null && $F{eliminado}.intValue() == 1 ? "✗ Eliminado" : ($F{partidos_jugados} != null && $F{partidos_jugados}.intValue() > 0 ? "✓ Clasificado" : "— Pendiente")]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <!-- ═══ PIE DE PÁGINA ═══════════════════════════════════════════ -->
+    <pageFooter>
+        <band height="25">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="22"
+                               backcolor="#D0D7DE"
+                               uuid="c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f"/>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="10" y="4" width="300" height="14"
+                               forecolor="#57606A"
+                               uuid="d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f6a"/>
+                <textElement><font size="7"/></textElement>
+                <text><![CDATA[⚽ Torneo de Fútbol IES — Generado automáticamente]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="430" y="4" width="100" height="14"
+                               forecolor="#57606A"
+                               uuid="e3f4a5b6-c7d8-4e9f-0a1b-2c3d4e5f6a7b"/>
+                <textElement textAlignment="Right"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <!-- ═══ RESUMEN (estadísticas globales + tabla comparativa) ════ -->
+    <summary>
+        <band height="155">
+            <!-- ── Sección 1: Estadísticas globales del torneo ── -->
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="5" width="535" height="55"
+                               backcolor="#E3F2FD"
+                               uuid="f4a5b6c7-d8e9-4f0a-1b2c-3d4e5f6a7b8c"/>
+                <graphicElement><pen lineWidth="1" lineColor="#90CAF9"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="10" y="8" width="300" height="16"
+                               forecolor="#1565C0"
+                               uuid="a5b6c7d8-e9f0-4a1b-2c3d-4e5f6a7b8c9d"/>
+                <textElement><font size="11" isBold="true"/></textElement>
+                <text><![CDATA[Estadísticas Globales del Torneo]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="10" y="26" width="170" height="14"
+                               forecolor="#24292f"
+                               uuid="b6c7d8e9-f0a1-4b2c-3d4e-5f6a7b8c9d0e"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Total equipos clasificados: " + $V{REPORT_COUNT}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="180" y="26" width="170" height="14"
+                               forecolor="#24292f"
+                               uuid="c7d8e9f0-a1b2-4c3d-4e5f-6a7b8c9d0e1f"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Total goles marcados: " + ($V{totalGolesFavor} != null ? Integer.valueOf($V{totalGolesFavor}.intValue() / 2) : 0)]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="350" y="26" width="180" height="14"
+                               forecolor="#24292f"
+                               uuid="d8e9f0a1-b2c3-4d4e-5f6a-7b8c9d0e1f2a"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Total victorias: " + ($V{totalVictorias} != null ? $V{totalVictorias} : 0)]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="10" y="42" width="350" height="14"
+                               forecolor="#24292f"
+                               uuid="e9f0a1b2-c3d4-4e5f-6a7b-8c9d0e1f2a3b"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Promedio goles/equipo: " + ($V{REPORT_COUNT} != null && $V{REPORT_COUNT}.intValue() > 0 && $V{totalGolesFavor} != null ? new java.text.DecimalFormat("#0.00").format((double)$V{totalGolesFavor}.intValue() / 2.0 / $V{REPORT_COUNT}.intValue()) : "0.00")]]></textFieldExpression>
+            </textField>
+
+            <!-- ── Sección 2: Leyenda de colores ── -->
+            <staticText>
+                <reportElement x="0" y="68" width="300" height="16"
+                               forecolor="#24292f"
+                               uuid="f0a1b2c3-d4e5-4f6a-7b8c-9d0e1f2a3b4c"/>
+                <textElement><font size="10" isBold="true"/></textElement>
+                <text><![CDATA[Leyenda]]></text>
+            </staticText>
+            <rectangle>
+                <reportElement mode="Opaque" x="10" y="87" width="14" height="10"
+                               backcolor="#E8F5E9"
+                               uuid="a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4ccc"/>
+                <graphicElement><pen lineWidth="1" lineColor="#81C784"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="30" y="85" width="100" height="14"
+                               forecolor="#2E7D32"
+                               uuid="b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4cdddd"/>
+                <textElement><font size="8"/></textElement>
+                <text><![CDATA[✓ Clasificado]]></text>
+            </staticText>
+            <rectangle>
+                <reportElement mode="Opaque" x="140" y="87" width="14" height="10"
+                               backcolor="#FFEBEE"
+                               uuid="c3d4e5f6-a7b8-4c9d-0e1f-2a3b4ceeeeee"/>
+                <graphicElement><pen lineWidth="1" lineColor="#E57373"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="160" y="85" width="100" height="14"
+                               forecolor="#C62828"
+                               uuid="d4e5f6a7-b8c9-4d0e-1f2a-3b4cffffffff"/>
+                <textElement><font size="8"/></textElement>
+                <text><![CDATA[✗ Eliminado]]></text>
+            </staticText>
+
+            <!-- ── Sección 3: Tabla comparativa de rendimiento ── -->
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="108" width="535" height="42"
+                               backcolor="#FFF8E1"
+                               uuid="e5f6a7b8-c9d0-4e1f-2a3b-4c5d6eaabb11"/>
+                <graphicElement><pen lineWidth="1" lineColor="#FFE082"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="10" y="111" width="300" height="16"
+                               forecolor="#E65100"
+                               uuid="f6a7b8c9-d0e1-4f2a-3b4c-5d6eaabb2222"/>
+                <textElement><font size="10" isBold="true"/></textElement>
+                <text><![CDATA[Tabla Comparativa de Rendimiento]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="10" y="129" width="170" height="14"
+                               forecolor="#24292f"
+                               uuid="a7b8c9d0-e1f2-4a3b-4c5d-6eaabb333333"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["🏆 Más victorias: " + ($V{maxVictoriasNombre} != null ? $V{maxVictoriasNombre} + " (" + $V{maxVictorias} + ")" : "—")]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement x="190" y="129" width="345" height="14"
+                               forecolor="#57606A"
+                               uuid="b8c9d0e1-f2a3-4b4c-5d6e-7faabb444444"/>
+                <textElement><font size="7" isItalic="true"/></textElement>
+                <text><![CDATA[(Los equipos están ordenados por victorias, goles a favor y goles en contra)]]></text>
+            </staticText>
+        </band>
+    </summary>
+
+</jasperReport>

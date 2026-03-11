@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>DialogPartido</class>
+ <widget class="QDialog" name="DialogPartido">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>520</width>
+    <height>340</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Partido</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <layout class="QFormLayout" name="formLayout">
+     <item row="0" column="0">
+      <widget class="QLabel" name="lblRonda">
+       <property name="text">
+        <string>Ronda *</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QComboBox" name="cmbRonda"/>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="lblFechaHora">
+       <property name="text">
+        <string>Fecha/Hora *</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QDateTimeEdit" name="dtFechaHora">
+       <property name="calendarPopup">
+        <bool>true</bool>
+       </property>
+       <property name="displayFormat">
+        <string>dd/MM/yyyy HH:mm</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="0">
+      <widget class="QLabel" name="lblLocal">
+       <property name="text">
+        <string>Equipo local *</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="1">
+      <widget class="QComboBox" name="cmbLocal"/>
+     </item>
+     <item row="3" column="0">
+      <widget class="QLabel" name="lblVisitante">
+       <property name="text">
+        <string>Equipo visitante *</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="1">
+      <widget class="QComboBox" name="cmbVisitante"/>
+     </item>
+     <item row="4" column="0">
+      <widget class="QLabel" name="lblArbitro">
+       <property name="text">
+        <string>Árbitro *</string>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="1">
+      <widget class="QComboBox" name="cmbArbitro"/>
+     </item>
+     <item row="5" column="0">
+      <widget class="QLabel" name="lblGolesLocal">
+       <property name="text">
+        <string>Goles local</string>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="1">
+      <widget class="QSpinBox" name="spGolesLocal">
+       <property name="minimum">
+        <number>0</number>
+       </property>
+       <property name="maximum">
+        <number>99</number>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="0">
+      <widget class="QLabel" name="lblGolesVisitante">
+       <property name="text">
+        <string>Goles visitante</string>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="1">
+      <widget class="QSpinBox" name="spGolesVisitante">
+       <property name="minimum">
+        <number>0</number>
+       </property>
+       <property name="maximum">
+        <number>99</number>
+       </property>
+      </widget>
+     </item>
+    <item row="7" column="0">
+     <widget class="QLabel" name="lblJugado">
+      <property name="text">
+       <string>Jugado</string>
+      </property>
+     </widget>
+    </item>
+    <item row="7" column="1">
+     <widget class="QCheckBox" name="chkJugado">
+      <property name="text">
+       <string>Sí</string>
+      </property>
+     </widget>
+    </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="buttonBox">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Ok|QDialogButtonBox::Cancel</set>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

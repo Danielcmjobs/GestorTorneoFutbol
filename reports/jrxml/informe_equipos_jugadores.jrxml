@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ═══════════════════════════════════════════════════════════════════
+     informe_equipos_jugadores.jrxml
+     ═══════════════════════════════════════════════════════════════════
+     Plantilla JasperReports para el Informe de Equipos y Jugadores.
+
+     CONTENIDO:
+       • Listado de todos los equipos registrados (orden alfabético).
+       • Para cada equipo: jugadores con posición, goles y tarjetas.
+       • Estadísticas acumuladas por equipo:
+           – Total de goles, tarjetas amarillas y rojas.
+           – Promedio de goles por jugador.
+       • Jugadores destacados por equipo:
+           – Máximo goleador (resaltado en negrita verde).
+           – Jugador con más tarjetas (resaltado en negrita roja).
+       • Parámetro opcional: filtrar por equipo concreto (P_EQUIPO_ID).
+
+     FUENTE DE DATOS:
+       Conexión JDBC a la base de datos SQLite del torneo.
+       Ruta por defecto: %LOCALAPPDATA%/TorneoFutbol/torneo.db
+
+     CÓMO USAR EN JASPERSOFT STUDIO:
+       1. Abrir este archivo en JasperSoft Studio.
+       2. Configurar el Data Adapter (ver docs/informes_pdf.md).
+       3. Compilar (botón "Compile Report" o Ctrl+F9).
+       4. Vista previa con el botón "Preview".
+       5. Exportar a PDF.
+     ═══════════════════════════════════════════════════════════════════ -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+                                  http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="informe_equipos_jugadores"
+              language="java"
+              pageWidth="595" pageHeight="842"
+              columnWidth="535"
+              leftMargin="30" rightMargin="30"
+              topMargin="40" bottomMargin="30"
+              uuid="a1b2c3d4-e5f6-4a90-b1c2-d3e4f5a6b7c8">
+
+    <!-- ═══ PARÁMETROS ═══════════════════════════════════════════════ -->
+    <!-- Parámetro opcional: ID del equipo a filtrar.
+         Si es null, se muestran todos los equipos. -->
+    <parameter name="P_EQUIPO_ID" class="java.lang.Integer" isForPrompting="true">
+        <parameterDescription><![CDATA[ID del equipo (dejar vacío para todos)]]></parameterDescription>
+        <defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+    </parameter>
+
+    <!-- ═══ CONSULTA SQL PRINCIPAL ═══════════════════════════════════ -->
+    <!-- JOIN equipos ↔ jugadores con sub-selects para obtener los
+         máximos de goles y tarjetas dentro de cada equipo.
+         Esto permite resaltar al jugador destacado en cada categoría. -->
+    <queryString language="SQL">
+        <![CDATA[
+        SELECT
+            e.id            AS equipo_id,
+            e.nombre        AS equipo_nombre,
+            e.curso         AS equipo_curso,
+            e.color_camiseta,
+            e.estado,
+            e.num_jugadores,
+            j.nombre        AS jugador_nombre,
+            j.posicion,
+            j.goles,
+            j.tarjetas_amarillas,
+            j.tarjetas_rojas,
+            (j.tarjetas_amarillas + j.tarjetas_rojas) AS total_tarjetas_jugador,
+            (SELECT MAX(j2.goles) FROM jugadores j2
+             WHERE j2.equipo_id = e.id)
+            AS max_goles_equipo,
+            (SELECT MAX(j3.tarjetas_amarillas + j3.tarjetas_rojas) FROM jugadores j3
+             WHERE j3.equipo_id = e.id)
+            AS max_tarjetas_equipo,
+            (SELECT j4.nombre FROM jugadores j4
+             WHERE j4.equipo_id = e.id
+             ORDER BY j4.goles DESC LIMIT 1)
+            AS nombre_max_goleador,
+            (SELECT j5.nombre FROM jugadores j5
+             WHERE j5.equipo_id = e.id
+             ORDER BY (j5.tarjetas_amarillas + j5.tarjetas_rojas) DESC LIMIT 1)
+            AS nombre_max_tarjetas
+        FROM equipos e
+        LEFT JOIN jugadores j ON j.equipo_id = e.id
+        WHERE ($P{P_EQUIPO_ID} IS NULL OR e.id = $P{P_EQUIPO_ID})
+        ORDER BY e.nombre, j.nombre
+        ]]>
+    </queryString>
+
+    <!-- ═══ CAMPOS (mapeados desde la consulta SQL) ═════════════════ -->
+    <field name="equipo_id"              class="java.lang.Integer"/>
+    <field name="equipo_nombre"          class="java.lang.String"/>
+    <field name="equipo_curso"           class="java.lang.String"/>
+    <field name="color_camiseta"         class="java.lang.String"/>
+    <field name="estado"                 class="java.lang.String"/>
+    <field name="num_jugadores"          class="java.lang.Integer"/>
+    <field name="jugador_nombre"         class="java.lang.String"/>
+    <field name="posicion"               class="java.lang.String"/>
+    <field name="goles"                  class="java.lang.Integer"/>
+    <field name="tarjetas_amarillas"     class="java.lang.Integer"/>
+    <field name="tarjetas_rojas"         class="java.lang.Integer"/>
+    <field name="total_tarjetas_jugador" class="java.lang.Integer"/>
+    <field name="max_goles_equipo"       class="java.lang.Integer"/>
+    <field name="max_tarjetas_equipo"    class="java.lang.Integer"/>
+    <field name="nombre_max_goleador"    class="java.lang.String"/>
+    <field name="nombre_max_tarjetas"    class="java.lang.String"/>
+
+    <!-- ═══ VARIABLES DE GRUPO (estadísticas acumuladas) ════════════ -->
+    <!-- Total de goles del equipo (se reinicia con cada grupo). -->
+    <variable name="totalGolesEquipo" class="java.lang.Integer"
+              resetType="Group" resetGroup="GrupoEquipo" calculation="Sum">
+        <variableExpression><![CDATA[$F{goles}]]></variableExpression>
+    </variable>
+    <!-- Total de tarjetas amarillas del equipo. -->
+    <variable name="totalAmarillasEquipo" class="java.lang.Integer"
+              resetType="Group" resetGroup="GrupoEquipo" calculation="Sum">
+        <variableExpression><![CDATA[$F{tarjetas_amarillas}]]></variableExpression>
+    </variable>
+    <!-- Total de tarjetas rojas del equipo. -->
+    <variable name="totalRojasEquipo" class="java.lang.Integer"
+              resetType="Group" resetGroup="GrupoEquipo" calculation="Sum">
+        <variableExpression><![CDATA[$F{tarjetas_rojas}]]></variableExpression>
+    </variable>
+    <!-- Contador de jugadores del equipo. -->
+    <variable name="countJugadoresEquipo" class="java.lang.Integer"
+              resetType="Group" resetGroup="GrupoEquipo" calculation="Count">
+        <variableExpression><![CDATA[$F{jugador_nombre}]]></variableExpression>
+    </variable>
+
+    <!-- ═══ GRUPO POR EQUIPO ════════════════════════════════════════ -->
+    <group name="GrupoEquipo">
+        <groupExpression><![CDATA[$F{equipo_id}]]></groupExpression>
+
+        <!-- Cabecera de grupo: nombre, curso y estado del equipo -->
+        <groupHeader>
+            <band height="50">
+                <textField>
+                    <reportElement x="0" y="5" width="400" height="20"
+                                   forecolor="#2E7D32"
+                                   uuid="b2c3d4e5-f6a7-4b80-c1d2-e3f4a5b6c7d8"/>
+                    <textElement>
+                        <font size="14" isBold="true"/>
+                    </textElement>
+                    <textFieldExpression><![CDATA[$F{equipo_nombre}]]></textFieldExpression>
+                </textField>
+                <textField>
+                    <reportElement x="0" y="28" width="400" height="15"
+                                   forecolor="#57606A"
+                                   uuid="c3d4e5f6-a7b8-4c90-d1e2-f3a4b5c6d7e8"/>
+                    <textElement><font size="9"/></textElement>
+                    <textFieldExpression><![CDATA["Curso: " + $F{equipo_curso} + "  |  Estado: " + $F{estado} + "  |  Color: " + ($F{color_camiseta} != null ? $F{color_camiseta} : "—")]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupHeader>
+
+        <!-- Pie de grupo: estadísticas acumuladas + jugadores destacados -->
+        <groupFooter>
+            <band height="72">
+                <!-- Línea separadora superior -->
+                <line>
+                    <reportElement x="0" y="2" width="535" height="1"
+                                   forecolor="#2E7D32"
+                                   uuid="aa11bb22-cc33-4dd4-ee55-ff6677889900"/>
+                </line>
+                <!-- Fila 1: Totales acumulados -->
+                <staticText>
+                    <reportElement x="0" y="5" width="100" height="14"
+                                   forecolor="#24292f"
+                                   uuid="bb22cc33-dd44-4ee5-ff66-778899001122"/>
+                    <textElement><font size="8" isBold="true"/></textElement>
+                    <text><![CDATA[Estadísticas:]]></text>
+                </staticText>
+                <textField>
+                    <reportElement x="100" y="5" width="120" height="14"
+                                   forecolor="#24292f"
+                                   uuid="cc33dd44-ee55-4ff6-0011-223344556677"/>
+                    <textElement><font size="8"/></textElement>
+                    <textFieldExpression><![CDATA["Goles: " + $V{totalGolesEquipo}]]></textFieldExpression>
+                </textField>
+                <textField>
+                    <reportElement x="220" y="5" width="130" height="14"
+                                   forecolor="#24292f"
+                                   uuid="dd44ee55-ff66-4007-1122-334455667788"/>
+                    <textElement><font size="8"/></textElement>
+                    <textFieldExpression><![CDATA["T. Amarillas: " + $V{totalAmarillasEquipo}]]></textFieldExpression>
+                </textField>
+                <textField>
+                    <reportElement x="350" y="5" width="100" height="14"
+                                   forecolor="#24292f"
+                                   uuid="ee55ff66-0077-4118-2233-445566778899"/>
+                    <textElement><font size="8"/></textElement>
+                    <textFieldExpression><![CDATA["T. Rojas: " + $V{totalRojasEquipo}]]></textFieldExpression>
+                </textField>
+                <!-- Promedio de goles por jugador -->
+                <textField>
+                    <reportElement x="450" y="5" width="85" height="14"
+                                   forecolor="#24292f"
+                                   uuid="ff660077-1188-4229-3344-556677889900"/>
+                    <textElement textAlignment="Right"><font size="8"/></textElement>
+                    <textFieldExpression><![CDATA["Prom: " + ($V{countJugadoresEquipo} != null && $V{countJugadoresEquipo}.intValue() > 0 ? new java.text.DecimalFormat("#0.00").format((double)$V{totalGolesEquipo}.intValue() / $V{countJugadoresEquipo}.intValue()) : "0.00")]]></textFieldExpression>
+                </textField>
+                <!-- Fila 2: Jugadores destacados -->
+                <textField>
+                    <reportElement x="0" y="22" width="270" height="14"
+                                   forecolor="#2E7D32"
+                                   uuid="00112233-4455-4667-8899-aabbccddeeff"/>
+                    <textElement><font size="8" isBold="true"/></textElement>
+                    <textFieldExpression><![CDATA["★ Máx. goleador: " + ($F{nombre_max_goleador} != null ? $F{nombre_max_goleador} + " (" + $F{max_goles_equipo} + " goles)" : "—")]]></textFieldExpression>
+                </textField>
+                <textField>
+                    <reportElement x="270" y="22" width="265" height="14"
+                                   forecolor="#C62828"
+                                   uuid="11223344-5566-4778-99aa-bbccddeeff00"/>
+                    <textElement><font size="8" isBold="true"/></textElement>
+                    <textFieldExpression><![CDATA["★ Máx. tarjetas: " + ($F{nombre_max_tarjetas} != null ? $F{nombre_max_tarjetas} + " (" + $F{max_tarjetas_equipo} + " tarjetas)" : "—")]]></textFieldExpression>
+                </textField>
+                <!-- Línea separadora inferior (cierre visual del grupo) -->
+                <line>
+                    <reportElement x="0" y="42" width="535" height="1"
+                                   forecolor="#D0D7DE"
+                                   uuid="22334455-6677-4889-aabb-ccddeeff0011"/>
+                </line>
+            </band>
+        </groupFooter>
+    </group>
+
+    <!-- ═══ ENCABEZADO DE PÁGINA (título + logotipo del torneo) ════ -->
+    <pageHeader>
+        <band height="50">
+            <!-- Franja verde -->
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="40"
+                               backcolor="#2E7D32"
+                               uuid="d4e5f6a7-b8c9-4d01-e2f3-a4b5c6d7e8f9"/>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <!-- Logotipo textual del torneo -->
+            <staticText>
+                <reportElement x="10" y="5" width="35" height="30"
+                               forecolor="#FFFFFF"
+                               uuid="ab12cd34-ef56-4a78-9b0c-1d2e3f4a5b6c"/>
+                <textElement verticalAlignment="Middle"><font size="20" isBold="true"/></textElement>
+                <text><![CDATA[⚽]]></text>
+            </staticText>
+            <!-- Título en blanco -->
+            <staticText>
+                <reportElement x="45" y="8" width="320" height="25"
+                               forecolor="#FFFFFF"
+                               uuid="e5f6a7b8-c9d0-4e12-f3a4-b5c6d7e8f9a0"/>
+                <textElement><font size="14" isBold="true"/></textElement>
+                <text><![CDATA[Torneo de Fútbol IES — Equipos y Jugadores]]></text>
+            </staticText>
+            <!-- Fecha de generación -->
+            <textField pattern="dd/MM/yyyy HH:mm">
+                <reportElement x="400" y="12" width="130" height="15"
+                               forecolor="#FFFFFF"
+                               uuid="f6a7b8c9-d0e1-4f23-a4b5-c6d7e8f9a0b1"/>
+                <textElement textAlignment="Right"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageHeader>
+
+    <!-- ═══ CABECERA DE COLUMNAS ════════════════════════════════════ -->
+    <columnHeader>
+        <band height="22">
+            <staticText>
+                <reportElement mode="Opaque" x="0" y="2" width="160" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="01a2b3c4-d5e6-4a78-b9c0-d1e2f3a4b5c6"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Jugador]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="165" y="2" width="100" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="12b3c4d5-e6f7-4b89-c0d1-e2f3a4b5c6d7"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Posición]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="270" y="2" width="80" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="23c4d5e6-f7a8-4c90-d1e2-f3a4b5c6d7e8"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Goles]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="355" y="2" width="85" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="34d5e6f7-a8b9-4d01-e2f3-a4b5c6d7e8f9"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[T. Amarillas]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="445" y="2" width="85" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="45e6f7a8-b9c0-4e12-f3a4-b5c6d7e8f9a0"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[T. Rojas]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <!-- ═══ DETALLE (una fila por jugador) ═════════════════════════ -->
+    <!-- Los jugadores con más goles de su equipo se muestran en negrita
+         verde; los de más tarjetas en negrita roja.  Se comparan contra
+         max_goles_equipo y max_tarjetas_equipo (sub-selects del SQL). -->
+    <detail>
+        <band height="18">
+            <!-- Fondo verde claro condicional para el máximo goleador -->
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="16"
+                               backcolor="#E8F5E9"
+                               uuid="a0b1c2d3-e4f5-4a6b-7c8d-9e0f1a2b3c4d">
+                    <printWhenExpression><![CDATA[$F{goles} != null && $F{max_goles_equipo} != null && $F{goles}.intValue() > 0 && $F{goles}.intValue() == $F{max_goles_equipo}.intValue()]]></printWhenExpression>
+                </reportElement>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <!-- Fondo rojo claro condicional para el jugador con más tarjetas
+                 (solo se aplica si NO es ya el máximo goleador para evitar doble color) -->
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="16"
+                               backcolor="#FFEBEE"
+                               uuid="b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e">
+                    <printWhenExpression><![CDATA[$F{total_tarjetas_jugador} != null && $F{max_tarjetas_equipo} != null && $F{total_tarjetas_jugador}.intValue() > 0 && $F{total_tarjetas_jugador}.intValue() == $F{max_tarjetas_equipo}.intValue() && !($F{goles} != null && $F{max_goles_equipo} != null && $F{goles}.intValue() > 0 && $F{goles}.intValue() == $F{max_goles_equipo}.intValue())]]></printWhenExpression>
+                </reportElement>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+
+            <textField isBlankWhenNull="true">
+                <reportElement x="0" y="0" width="160" height="16"
+                               uuid="56f7a8b9-c0d1-4f23-a4b5-c6d7e8f9a0b1"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{jugador_nombre}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="165" y="0" width="100" height="16"
+                               uuid="67a8b9c0-d1e2-4a34-b5c6-d7e8f9a0b1c2"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{posicion}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="270" y="0" width="80" height="16"
+                               uuid="78b9c0d1-e2f3-4b45-c6d7-e8f9a0b1c2d3"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{goles}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="355" y="0" width="85" height="16"
+                               uuid="89c0d1e2-f3a4-4c56-d7e8-f9a0b1c2d3e4"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{tarjetas_amarillas}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="445" y="0" width="85" height="16"
+                               uuid="90d1e2f3-a4b5-4d67-e8f9-a0b1c2d3e4f5"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{tarjetas_rojas}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <!-- ═══ PIE DE PÁGINA ═══════════════════════════════════════════ -->
+    <pageFooter>
+        <band height="25">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="22"
+                               backcolor="#D0D7DE"
+                               uuid="a1e2f3a4-b5c6-4e78-f9a0-b1c2d3e4f5a6"/>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="10" y="4" width="300" height="14"
+                               forecolor="#57606A"
+                               uuid="b2f3a4b5-c6d7-4f89-a0b1-c2d3e4f5a6b7"/>
+                <textElement><font size="7"/></textElement>
+                <text><![CDATA[⚽ Torneo de Fútbol IES — Generado automáticamente]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="430" y="4" width="100" height="14"
+                               forecolor="#57606A"
+                               uuid="c3a4b5c6-d7e8-4a90-b1c2-d3e4f5a6b7c8"/>
+                <textElement textAlignment="Right"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+</jasperReport>

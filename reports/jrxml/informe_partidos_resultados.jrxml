@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ═══════════════════════════════════════════════════════════════════
+     informe_partidos_resultados.jrxml
+     ═══════════════════════════════════════════════════════════════════
+     Plantilla JasperReports para el Informe de Partidos y Resultados.
+
+     CONTENIDO:
+       • Listado de todos los partidos programados.
+       • Equipos participantes, árbitro, fecha/hora, eliminatoria.
+       • Resultado (si ya se jugó) o indicador "Pendiente".
+       • Partidos pendientes resaltados en amarillo.
+       • Orden cronológico y por eliminatoria.
+       • Resumen global: total partidos, jugados, pendientes, goles.
+       • Parámetro opcional: filtrar por ronda (P_RONDA).
+
+     FUENTE DE DATOS:
+       JDBC → SQLite (torneo.db)
+     ═══════════════════════════════════════════════════════════════════ -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+                                  http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="informe_partidos_resultados"
+              language="java"
+              pageWidth="595" pageHeight="842"
+              columnWidth="535"
+              leftMargin="30" rightMargin="30"
+              topMargin="40" bottomMargin="30"
+              uuid="1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d">
+
+    <!-- ═══ PARÁMETROS ═══════════════════════════════════════════════ -->
+    <parameter name="P_RONDA" class="java.lang.String" isForPrompting="true">
+        <parameterDescription><![CDATA[Ronda a filtrar (dejar vacío para todas)]]></parameterDescription>
+        <defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+    </parameter>
+
+    <!-- ═══ CONSULTA SQL ═════════════════════════════════════════════ -->
+    <queryString language="SQL">
+        <![CDATA[
+        SELECT
+            p.id,
+            p.ronda,
+            p.fecha_hora,
+            el.nombre       AS equipo_local,
+            ev.nombre       AS equipo_visitante,
+            a.nombre        AS arbitro,
+            p.goles_local,
+            p.goles_visitante,
+            p.jugado,
+            CASE
+                WHEN p.jugado = 1 THEN (p.goles_local || ' - ' || p.goles_visitante)
+                ELSE 'Pendiente'
+            END AS resultado,
+            CASE WHEN p.jugado = 1 THEN (p.goles_local + p.goles_visitante) ELSE 0 END AS goles_partido
+        FROM partidos p
+        JOIN equipos  el ON el.id = p.equipo_local_id
+        JOIN equipos  ev ON ev.id = p.equipo_visitante_id
+        JOIN arbitros a  ON a.id  = p.arbitro_id
+        WHERE ($P{P_RONDA} IS NULL OR p.ronda = $P{P_RONDA})
+        ORDER BY
+            CASE p.ronda
+                WHEN 'Octavos' THEN 1
+                WHEN 'Cuartos' THEN 2
+                WHEN 'Semis'   THEN 3
+                WHEN 'Final'   THEN 4
+            END,
+            p.fecha_hora,
+            p.id
+        ]]>
+    </queryString>
+
+    <!-- ═══ CAMPOS ═══════════════════════════════════════════════════ -->
+    <field name="id"                class="java.lang.Integer"/>
+    <field name="ronda"             class="java.lang.String"/>
+    <field name="fecha_hora"        class="java.lang.String"/>
+    <field name="equipo_local"      class="java.lang.String"/>
+    <field name="equipo_visitante"  class="java.lang.String"/>
+    <field name="arbitro"           class="java.lang.String"/>
+    <field name="goles_local"       class="java.lang.Integer"/>
+    <field name="goles_visitante"   class="java.lang.Integer"/>
+    <field name="jugado"            class="java.lang.Integer"/>
+    <field name="resultado"         class="java.lang.String"/>
+    <field name="goles_partido"     class="java.lang.Integer"/>
+
+    <!-- ═══ VARIABLES DE RESUMEN ════════════════════════════════════ -->
+    <!-- Total de partidos en el informe. -->
+    <variable name="totalPartidos" class="java.lang.Integer"
+              calculation="Count">
+        <variableExpression><![CDATA[$F{id}]]></variableExpression>
+    </variable>
+    <!-- Total de partidos jugados (jugado = 1). -->
+    <variable name="totalJugados" class="java.lang.Integer"
+              calculation="Sum">
+        <variableExpression><![CDATA[$F{jugado}]]></variableExpression>
+    </variable>
+    <!-- Total de goles en todos los partidos jugados. -->
+    <variable name="totalGoles" class="java.lang.Integer"
+              calculation="Sum">
+        <variableExpression><![CDATA[$F{goles_partido}]]></variableExpression>
+    </variable>
+    <!-- Contadores de goles por ronda (grupo). -->
+    <variable name="golesRonda" class="java.lang.Integer"
+              resetType="Group" resetGroup="GrupoRonda" calculation="Sum">
+        <variableExpression><![CDATA[$F{goles_partido}]]></variableExpression>
+    </variable>
+    <variable name="partidosRonda" class="java.lang.Integer"
+              resetType="Group" resetGroup="GrupoRonda" calculation="Count">
+        <variableExpression><![CDATA[$F{id}]]></variableExpression>
+    </variable>
+
+    <!-- ═══ GRUPO POR RONDA ═════════════════════════════════════════ -->
+    <group name="GrupoRonda">
+        <groupExpression><![CDATA[$F{ronda}]]></groupExpression>
+        <groupHeader>
+            <band height="30">
+                <textField>
+                    <reportElement x="0" y="5" width="300" height="20"
+                                   forecolor="#2E7D32"
+                                   uuid="2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e"/>
+                    <textElement>
+                        <font size="13" isBold="true"/>
+                    </textElement>
+                    <textFieldExpression><![CDATA["Ronda: " + $F{ronda}]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupHeader>
+        <!-- Pie de grupo con estadísticas de la ronda -->
+        <groupFooter>
+            <band height="22">
+                <line>
+                    <reportElement x="0" y="1" width="535" height="1"
+                                   forecolor="#D0D7DE"
+                                   uuid="aabb1122-3344-4556-6778-899001122334"/>
+                </line>
+                <textField>
+                    <reportElement x="0" y="4" width="535" height="14"
+                                   forecolor="#57606A"
+                                   uuid="bbcc2233-4455-4667-7889-900112233445"/>
+                    <textElement><font size="7" isItalic="true"/></textElement>
+                    <textFieldExpression><![CDATA["Partidos en esta ronda: " + $V{partidosRonda} + "  |  Total goles: " + $V{golesRonda}]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupFooter>
+    </group>
+
+    <!-- ═══ ENCABEZADO DE PÁGINA ════════════════════════════════════ -->
+    <pageHeader>
+        <band height="50">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="40"
+                               backcolor="#2E7D32"
+                               uuid="3c4d5e6f-7a8b-4c9d-0e1f-2a3b4c5d6e7f"/>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <!-- Logotipo textual -->
+            <staticText>
+                <reportElement x="10" y="5" width="35" height="30"
+                               forecolor="#FFFFFF"
+                               uuid="cd12ef34-ab56-4c78-9d0e-1f2a3b4c5d6e"/>
+                <textElement verticalAlignment="Middle"><font size="20" isBold="true"/></textElement>
+                <text><![CDATA[⚽]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="45" y="8" width="320" height="25"
+                               forecolor="#FFFFFF"
+                               uuid="4d5e6f7a-8b9c-4d0e-1f2a-3b4c5d6e7f8a"/>
+                <textElement><font size="14" isBold="true"/></textElement>
+                <text><![CDATA[Torneo de Fútbol IES — Partidos y Resultados]]></text>
+            </staticText>
+            <textField pattern="dd/MM/yyyy HH:mm">
+                <reportElement x="400" y="12" width="130" height="15"
+                               forecolor="#FFFFFF"
+                               uuid="5e6f7a8b-9c0d-4e1f-2a3b-4c5d6e7f8a9b"/>
+                <textElement textAlignment="Right"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageHeader>
+
+    <!-- ═══ CABECERA DE COLUMNAS ════════════════════════════════════ -->
+    <columnHeader>
+        <band height="22">
+            <staticText>
+                <reportElement mode="Opaque" x="0" y="2" width="120" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="6f7a8b9c-0d1e-4f2a-3b4c-5d6e7f8a9b0c"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Local]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="125" y="2" width="120" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="7a8b9c0d-1e2f-4a3b-4c5d-6e7f8a9b0c1d"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Visitante]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="250" y="2" width="90" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="8b9c0d1e-2f3a-4b4c-5d6e-7f8a9b0c1d2e"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Árbitro]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="345" y="2" width="100" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="9c0d1e2f-3a4b-4c5d-6e7f-8a9b0c1d2e3f"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Fecha/Hora]]></text>
+            </staticText>
+            <staticText>
+                <reportElement mode="Opaque" x="450" y="2" width="80" height="18"
+                               backcolor="#E7F5EC"
+                               uuid="0d1e2f3a-4b5c-4d6e-7f8a-9b0c1d2e3f4a"/>
+                <textElement textAlignment="Center"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Resultado]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <!-- ═══ DETALLE (una fila por partido) ═════════════════════════ -->
+    <detail>
+        <band height="18">
+            <!-- Fondo amarillo condicional para partidos pendientes -->
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="16"
+                               backcolor="#FFFDE7"
+                               uuid="1e2f3a4b-5c6d-4e7f-8a9b-0c1d2e3f4a5b">
+                    <printWhenExpression><![CDATA[$F{jugado} != null && $F{jugado}.intValue() == 0]]></printWhenExpression>
+                </reportElement>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+
+            <textField isBlankWhenNull="true">
+                <reportElement x="0" y="0" width="120" height="16"
+                               uuid="2f3a4b5c-6d7e-4f8a-9b0c-1d2e3f4a5b6c"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{equipo_local}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="125" y="0" width="120" height="16"
+                               uuid="3a4b5c6d-7e8f-4a9b-0c1d-2e3f4a5b6c7d"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{equipo_visitante}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="250" y="0" width="90" height="16"
+                               uuid="4b5c6d7e-8f9a-4b0c-1d2e-3f4a5b6c7d8e"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{arbitro}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="345" y="0" width="100" height="16"
+                               uuid="5c6d7e8f-9a0b-4c1d-2e3f-4a5b6c7d8e9f"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{fecha_hora}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement x="450" y="0" width="80" height="16"
+                               uuid="6d7e8f9a-0b1c-4d2e-3f4a-5b6c7d8e9f0a"/>
+                <textElement textAlignment="Center"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{resultado}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <!-- ═══ PIE DE PÁGINA ═══════════════════════════════════════════ -->
+    <pageFooter>
+        <band height="25">
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="0" width="535" height="22"
+                               backcolor="#D0D7DE"
+                               uuid="7e8f9a0b-1c2d-4e3f-4a5b-6c7d8e9f0a1b"/>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="10" y="4" width="300" height="14"
+                               forecolor="#57606A"
+                               uuid="8f9a0b1c-2d3e-4f4a-5b6c-7d8e9f0a1b2c"/>
+                <textElement><font size="7"/></textElement>
+                <text><![CDATA[⚽ Torneo de Fútbol IES — Generado automáticamente]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="430" y="4" width="100" height="14"
+                               forecolor="#57606A"
+                               uuid="9a0b1c2d-3e4f-4a5b-6c7d-8e9f0a1b2c3d"/>
+                <textElement textAlignment="Right"><font size="7"/></textElement>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <!-- ═══ RESUMEN GLOBAL (al final del informe) ══════════════════ -->
+    <summary>
+        <band height="70">
+            <!-- Caja de resumen estadístico -->
+            <rectangle>
+                <reportElement mode="Opaque" x="0" y="5" width="535" height="58"
+                               backcolor="#E3F2FD"
+                               uuid="aa11bb22-cc33-4dd4-ee55-ff66778899aa"/>
+                <graphicElement><pen lineWidth="1" lineColor="#90CAF9"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="10" y="8" width="250" height="16"
+                               forecolor="#1565C0"
+                               uuid="bb22cc33-dd44-4ee5-ff66-77889900aabb"/>
+                <textElement><font size="11" isBold="true"/></textElement>
+                <text><![CDATA[Resumen Global de Partidos]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="10" y="26" width="160" height="14"
+                               forecolor="#24292f"
+                               uuid="cc33dd44-ee55-4ff6-0011-223344556688"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Total partidos: " + $V{totalPartidos}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="170" y="26" width="160" height="14"
+                               forecolor="#24292f"
+                               uuid="dd44ee55-ff66-4007-1122-334455667799"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Jugados: " + $V{totalJugados}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="330" y="26" width="160" height="14"
+                               forecolor="#E65100"
+                               uuid="ee55ff66-0077-4118-2233-4455667788aa"/>
+                <textElement><font size="8" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Pendientes: " + ($V{totalPartidos}.intValue() - $V{totalJugados}.intValue())]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="10" y="42" width="200" height="14"
+                               forecolor="#24292f"
+                               uuid="ff660077-1188-4229-3344-5566778899bb"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Total goles: " + $V{totalGoles}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="210" y="42" width="280" height="14"
+                               forecolor="#24292f"
+                               uuid="00771188-2299-4330-4455-6677889900cc"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Promedio goles/partido: " + ($V{totalJugados}.intValue() > 0 ? new java.text.DecimalFormat("#0.00").format((double)$V{totalGoles}.intValue() / $V{totalJugados}.intValue()) : "0.00")]]></textFieldExpression>
+            </textField>
+        </band>
+    </summary>
+
+</jasperReport>

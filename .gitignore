@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Entornos virtuales
+venv/
+.venv/
+env/
+ENV/
+
+# Empaquetado y distribucion
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+*.whl
+
+# Caches y tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# PyInstaller
+build/
+dist/
+
+# Archivos de entorno/secrets locales
+.env
+.env.*
+*.local
+
+# Archivos temporales de Qt Designer
+views/ui/*.py
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini

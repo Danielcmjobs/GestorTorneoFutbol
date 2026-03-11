@@ -1,0 +1,595 @@
+/*
+ Tema claro (sin estilos inline por widget)
+ - Aplicar este QSS a QApplication para afectar a toda la app.
+ - Paleta: superficies claras, bordes suaves, acento verde.
+*/
+
+/* Base */
+QWidget {
+    color: #1f2328;
+    background-color: #f6f8fa;
+    font-family: "Segoe UI";
+    font-size: 10pt;
+}
+
+QMainWindow {
+    background-color: #f6f8fa;
+}
+
+QDialog {
+    background-color: #f6f8fa;
+}
+
+QLabel {
+    color: #1f2328;
+}
+
+/* Títulos de página / diálogos */
+QLabel#lblTituloResumen,
+QLabel#lblTituloParticipantes,
+QLabel#lblTituloEquipos,
+QLabel#lblTituloPartidos,
+QLabel#lblTituloAyuda,
+QLabel#lblTituloCreditos,
+QLabel#lblTitulo {
+    font-size: 16pt;
+    font-weight: 800;
+    color: #0b3d20;
+    padding: 10px 6px;
+}
+
+QLabel#lblObligatorio {
+    color: #6e7781;
+    font-size: 9pt;
+}
+
+QLabel#lblEstadoEquipo {
+    background-color: #ffffff;
+    border: 1px solid #d0d7de;
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: #24292f;
+}
+
+/* Equipo: selector de escudo/logo */
+QWidget#logoPickerContainer {
+    background: transparent;
+}
+
+QLabel#lblLogoPreview {
+    background-color: #ffffff;
+    border: 1px solid #d0d7de;
+    border-radius: 12px;
+}
+
+QLabel#lblLogoInfo {
+    color: #57606a;
+}
+
+QLabel[emptyState="true"] {
+    color: #57606a;
+    background: transparent;
+    border: none;
+    font-size: 11pt;
+    font-weight: 600;
+    padding: 18px;
+}
+
+/* Contenedores */
+QGroupBox {
+    background-color: #ffffff;
+    border: 1px solid #d0d7de;
+    border-radius: 10px;
+    margin-top: 14px;
+    padding: 10px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 6px;
+    color: #24292f;
+    font-weight: 600;
+}
+
+/* Menú */
+QMenuBar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #d0d7de;
+}
+
+QMenuBar::item {
+    padding: 6px 10px;
+    background: transparent;
+}
+
+QMenuBar::item:selected {
+    background-color: #eef2f6;
+    border-radius: 6px;
+}
+
+QMenu {
+    background-color: #ffffff;
+    border: 1px solid #d0d7de;
+    padding: 6px;
+}
+
+QMenu::item {
+    padding: 6px 10px;
+    border-radius: 6px;
+}
+
+QMenu::item:selected {
+    background-color: #e7f5ec;
+}
+
+/* Toolbar */
+QToolBar#mainToolbar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #d0d7de;
+    spacing: 6px;
+    padding: 6px;
+}
+
+QToolBar#mainToolbar QToolButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 6px 10px;
+    color: #24292f;
+}
+
+QToolBar#mainToolbar QToolButton:hover {
+    background-color: #eef2f6;
+    border-color: #d0d7de;
+}
+
+QToolBar#mainToolbar QToolButton:pressed {
+    background-color: #e7f5ec;
+    border-color: #2e7d32;
+}
+
+QToolTip {
+    background-color: #24292f;
+    color: #ffffff;
+    border: 0px;
+    padding: 6px;
+    border-radius: 6px;
+}
+
+/* Botones */
+QPushButton {
+    background-color: #2e7d32;
+    color: #ffffff;
+    border: 1px solid #2e7d32;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+QPushButton:focus {
+    border: 2px solid #1a73e8;
+}
+
+/* El botón default (Enter) se marca como primario en diálogos */
+QPushButton:default {
+    background-color: #2e7d32;
+    border: 2px solid #1b5e20;
+    color: #ffffff;
+}
+
+QPushButton:hover {
+    background-color: #256a29;
+    border-color: #256a29;
+}
+
+QPushButton:pressed {
+    background-color: #1f5a22;
+    border-color: #1f5a22;
+}
+
+QPushButton:disabled {
+    background-color: #eaeef2;
+    border-color: #d0d7de;
+    color: #8c959f;
+}
+
+/* Botones "secundarios" (Cancel, etc.) */
+QDialogButtonBox QPushButton,
+QPushButton#btnCancelar {
+    background-color: #ffffff;
+    color: #24292f;
+    border: 1px solid #d0d7de;
+    font-weight: 600;
+}
+
+QDialogButtonBox QPushButton:hover,
+QPushButton#btnCancelar:hover {
+    background-color: #f3f4f6;
+}
+
+/* Botones de eliminar (por objectName conocido) */
+QPushButton#btnDelJugador,
+QPushButton#btnDelEquipo,
+QPushButton#btnDelArbitro,
+QPushButton#btnDelPartido,
+QPushButton#btnRemove {
+    background-color: #d1242f;
+    border-color: #d1242f;
+    color: #ffffff;
+}
+
+QPushButton#btnDelJugador:hover,
+QPushButton#btnDelEquipo:hover,
+QPushButton#btnDelArbitro:hover,
+QPushButton#btnDelPartido:hover,
+QPushButton#btnRemove:hover {
+    background-color: #b91c26;
+    border-color: #b91c26;
+}
+
+/* Botones Add/Edit (semántica visual) */
+QPushButton#btnAddJugador,
+QPushButton#btnAddArbitro,
+QPushButton#btnAddEquipo,
+QPushButton#btnAddPartido,
+QPushButton#btnAdd,
+QPushButton#btnGuardar {
+    background-color: #2e7d32;
+    border-color: #2e7d32;
+    color: #ffffff;
+}
+
+QPushButton#btnEditJugador,
+QPushButton#btnEditArbitro,
+QPushButton#btnEditEquipo,
+QPushButton#btnEditPartido {
+    background-color: #1a73e8;
+    border-color: #1a73e8;
+    color: #ffffff;
+}
+
+QPushButton#btnEditJugador:hover,
+QPushButton#btnEditArbitro:hover,
+QPushButton#btnEditEquipo:hover,
+QPushButton#btnEditPartido:hover {
+    background-color: #155fc0;
+    border-color: #155fc0;
+}
+
+QPushButton#btnGestionJugadoresEquipo {
+    background-color: #6f42c1;
+    border-color: #6f42c1;
+    color: #ffffff;
+}
+
+QPushButton#btnGestionJugadoresEquipo:hover {
+    background-color: #5a35a0;
+    border-color: #5a35a0;
+}
+
+/* Inputs */
+QLineEdit, QTextEdit, QPlainTextEdit, QTextBrowser {
+    background-color: #ffffff;
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+    padding: 6px 8px;
+    selection-background-color: #2e7d32;
+    selection-color: #ffffff;
+}
+
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QTextBrowser:focus {
+    border: 1px solid #2e7d32;
+}
+
+QComboBox, QSpinBox, QDateTimeEdit {
+    background-color: #ffffff;
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+    padding: 6px 8px;
+}
+
+QComboBox:focus, QSpinBox:focus, QDateTimeEdit:focus {
+    border: 1px solid #2e7d32;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 28px;
+    border-left: 1px solid #d0d7de;
+}
+
+QComboBox::down-arrow {
+    image: none;
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid #57606a;
+}
+
+QCheckBox {
+    spacing: 8px;
+}
+
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #d0d7de;
+    border-radius: 4px;
+    background: #ffffff;
+}
+
+QCheckBox::indicator:checked {
+    background: #2e7d32;
+    border-color: #2e7d32;
+}
+
+/* Tabs */
+QTabWidget::pane {
+    border: 1px solid #d0d7de;
+    border-radius: 10px;
+    top: -1px;
+    background: #ffffff;
+}
+
+QTabBar::tab {
+    background: #eef2f6;
+    border: 1px solid #d0d7de;
+    padding: 8px 12px;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    margin-right: 4px;
+}
+
+QTabBar::tab:selected {
+    background: #ffffff;
+    border-bottom-color: #ffffff;
+    font-weight: 700;
+}
+
+/* Tablas / vistas */
+QTableView, QTableWidget {
+    background-color: #ffffff;
+    border: 1px solid #d0d7de;
+    border-radius: 10px;
+    gridline-color: #eaeef2;
+    selection-background-color: #e7f5ec;
+    selection-color: #1f2328;
+}
+
+/* Resumen eliminatorias: columnas como "cards" */
+QWidget#widgetOctavos,
+QWidget#widgetCuartos,
+QWidget#widgetSemifinales,
+QWidget#widgetFinal {
+    background-color: #ffffff;
+    border: 1px solid #d0d7de;
+    border-radius: 14px;
+    padding: 10px;
+}
+
+QWidget#widgetOctavos QLabel,
+QWidget#widgetCuartos QLabel,
+QWidget#widgetSemifinales QLabel,
+QWidget#widgetFinal QLabel {
+    background-color: #f6f8fa;
+    border: 1px solid #eaeef2;
+    border-radius: 10px;
+    padding: 8px 10px;
+}
+
+QWidget#widgetOctavos QLabel#lblOctavos,
+QWidget#widgetCuartos QLabel#lblCuartos,
+QWidget#widgetSemifinales QLabel#lblSemifinales,
+QWidget#widgetFinal QLabel#lblFinal {
+    background: transparent;
+    border: none;
+    color: #24292f;
+    font-weight: 900;
+    font-size: 12pt;
+    padding: 6px 6px 10px 6px;
+}
+
+/* Inicio: colores por estado del partido (sin inline) */
+QWidget#widgetOctavos QLabel[matchState="played"],
+QWidget#widgetCuartos QLabel[matchState="played"],
+QWidget#widgetSemifinales QLabel[matchState="played"],
+QWidget#widgetFinal QLabel[matchState="played"] {
+    background-color: #e7f5ec;
+    border: 1px solid #2e7d32;
+    color: #0b3d20;
+}
+
+QWidget#widgetOctavos QLabel[matchState="pending"],
+QWidget#widgetCuartos QLabel[matchState="pending"],
+QWidget#widgetSemifinales QLabel[matchState="pending"],
+QWidget#widgetFinal QLabel[matchState="pending"] {
+    background-color: #fff4ce;
+    border: 1px solid #d8b400;
+    color: #7a4f01;
+}
+
+QWidget#widgetOctavos QLabel[matchState="empty"],
+QWidget#widgetCuartos QLabel[matchState="empty"],
+QWidget#widgetSemifinales QLabel[matchState="empty"],
+QWidget#widgetFinal QLabel[matchState="empty"] {
+    background-color: #f6f8fa;
+    border: 1px solid #eaeef2;
+    color: #8c959f;
+}
+
+QHeaderView::section {
+    background-color: #eef2f6;
+    color: #24292f;
+    padding: 8px;
+    border: none;
+    border-bottom: 1px solid #d0d7de;
+    font-weight: 700;
+}
+
+QTableView::item, QTableWidget::item {
+    padding: 6px;
+}
+
+QTableView::item:selected, QTableWidget::item:selected {
+    background-color: #e7f5ec;
+}
+
+/* Scrollbars */
+QScrollBar:vertical {
+    background: transparent;
+    width: 12px;
+    margin: 4px;
+}
+
+QScrollBar::handle:vertical {
+    background: #c9d1d9;
+    border-radius: 6px;
+    min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #aeb6bf;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    height: 12px;
+    margin: 4px;
+}
+
+QScrollBar::handle:horizontal {
+    background: #c9d1d9;
+    border-radius: 6px;
+    min-width: 24px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: #aeb6bf;
+}
+
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   DIÁLOGO DE INFORMES PDF  (#DialogInformes)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* --- Fondo general del diálogo ------------------------------------ */
+#DialogInformes {
+    background-color: #f0f6fc;
+}
+
+/* --- Título principal --------------------------------------------- */
+#lblTituloInformes {
+    color: #0b3d20;
+    font-size: 16px;
+    font-weight: bold;
+    padding: 6px 0;
+}
+
+/* --- GroupBoxes (tipo, parámetros, ruta) -------------------------- */
+#grpTipoInforme,
+#grpParametrosInforme,
+#grpRutaInforme {
+    font-weight: bold;
+    border: 1px solid #c9d1d9;
+    border-radius: 6px;
+    margin-top: 10px;
+    padding: 14px 10px 8px;
+    background-color: #ffffff;
+}
+
+#grpTipoInforme::title,
+#grpParametrosInforme::title,
+#grpRutaInforme::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 6px;
+    color: #2e7d32;
+}
+
+/* --- ComboBoxes --------------------------------------------------- */
+#cmbTipoInforme,
+#cmbEquipoInforme,
+#cmbRondaInforme {
+    padding: 5px 10px;
+    border: 1px solid #c9d1d9;
+    border-radius: 4px;
+    background-color: #ffffff;
+    min-height: 24px;
+}
+
+#cmbTipoInforme:hover,
+#cmbEquipoInforme:hover,
+#cmbRondaInforme:hover {
+    border-color: #2e7d32;
+}
+
+/* --- Campo de ruta del archivo ------------------------------------ */
+#txtRutaInforme {
+    padding: 5px 8px;
+    border: 1px solid #c9d1d9;
+    border-radius: 4px;
+    background-color: #f6f8fa;
+}
+
+/* --- Botón Examinar ----------------------------------------------- */
+#btnExaminarInforme {
+    padding: 5px 14px;
+    border: 1px solid #c9d1d9;
+    border-radius: 4px;
+    background-color: #f6f8fa;
+    color: #24292f;
+}
+
+#btnExaminarInforme:hover {
+    background-color: #e1e7ec;
+    border-color: #2e7d32;
+}
+
+/* --- Botón Generar Informe (acción principal, verde) -------------- */
+#btnGenerarInforme {
+    padding: 7px 20px;
+    border: none;
+    border-radius: 6px;
+    background-color: #2e7d32;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+#btnGenerarInforme:hover {
+    background-color: #276d2b;
+}
+
+#btnGenerarInforme:pressed {
+    background-color: #1b5e21;
+}
+
+#btnGenerarInforme:disabled {
+    background-color: #c9d1d9;
+    color: #8b949e;
+}
+
+/* --- Botón Cerrar ------------------------------------------------- */
+#btnCerrarInforme {
+    padding: 7px 20px;
+    border: 1px solid #c9d1d9;
+    border-radius: 6px;
+    background-color: #f6f8fa;
+    color: #24292f;
+    font-size: 13px;
+}
+
+#btnCerrarInforme:hover {
+    background-color: #e1e7ec;
+    border-color: #8b949e;
+}

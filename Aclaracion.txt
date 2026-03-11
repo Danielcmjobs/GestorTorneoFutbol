@@ -1,0 +1,173 @@
+================================================================================
+  ACLARACIÓN DE ENTREGA — Gestor de Torneo de Fútbol
+  Autor: Daniel del Campo
+  Asignatura: Desarrollo de Interfaces (DI) — 2.º DAM
+  Fecha: Febrero 2026
+================================================================================
+
+1. CONTENIDO DE LA ENTREGA
+================================================================================
+
+   TorneoFutbol_PySide6/
+   ├── dist/
+   │   └── TorneoFutbol.exe          ← Ejecutable principal (onefile)
+   ├── reports/                       ← Módulo de informes completo
+   │   ├── __init__.py                   Paquete Python
+   │   ├── generador_jasper.py           Generador de PDFs (pyreportjasper)
+   │   ├── jrxml/                        Plantillas de JasperReports
+   │   │   ├── informe_equipos_jugadores.jrxml
+   │   │   ├── informe_partidos_resultados.jrxml
+   │   │   └── informe_clasificacion_eliminatorias.jrxml
+   │   └── jdbc/                         Driver JDBC SQLite
+   │       └── sqlite-jdbc-3.47.2.0.jar
+   ├── resources/                     ← Recursos de la aplicación (QSS, iconos, escudos)
+   ├── views/                         ← Vistas (incluye diálogo de informes)
+   ├── controllers/                   ← Controladores (incluye controlador de informes)
+   ├── models/                        ← Modelos y acceso a datos
+   ├── widgets/                       ← Componente reutilizable RelojDigital
+   ├── docs/
+   │   ├── informes_pdf.md               Documentación técnica del módulo de informes
+   │   └── reloj_digital.md              Documentación del componente RelojDigital
+   ├── main.py                        ← Punto de entrada de la aplicación
+   ├── README.md                      ← Documentación general
+   ├── requirements.txt               ← Dependencias de ejecución
+   ├── requirements-dev.txt           ← Dependencias de empaquetado
+   └── Aclaracion.txt                 ← ESTE ARCHIVO
+
+
+2. EJECUTABLE (.EXE)
+================================================================================
+
+   Ubicación: dist/TorneoFutbol.exe
+
+   Instrucciones:
+   a) Hacer doble clic en TorneoFutbol.exe para abrir la aplicación.
+   b) En el primer arranque, se genera automáticamente una base de datos de
+      demo con 16 equipos completos, 1 equipo incompleto y 9 árbitros.
+   c) La base de datos se crea en:
+        %LOCALAPPDATA%\TorneoFutbol\data\torneo.db
+   d) Si se desea empezar con la BD vacía, definir la variable de entorno
+      TORNEO_NO_DEMO=1 antes de ejecutar.
+
+   Requisito para la generación de PDFs:
+   - Java (JRE/JDK) 11 o superior instalado en el sistema.
+   - JAVA_HOME configurado, o Java en una ubicación estándar
+     (el .exe intenta autodetectarlo en Program Files y ~/.jdks).
+
+
+3. INFORMES PDF (JasperReports)
+================================================================================
+
+   La aplicación incluye un diálogo de informes accesible desde el menú
+   principal («Informes» o «Reports»).
+
+   Informes disponibles:
+
+   ┌───┬──────────────────────────────────┬─────────────────────────────────────┐
+   │ # │ Informe                          │ Filtro opcional                     │
+   ├───┼──────────────────────────────────┼─────────────────────────────────────┤
+   │ 1 │ Equipos y Jugadores              │ Por equipo (P_EQUIPO_ID)            │
+   │ 2 │ Partidos y Resultados            │ Por ronda (P_RONDA)                 │
+   │ 3 │ Clasificación y Eliminatorias    │ Por ronda (P_RONDA)                 │
+   └───┴──────────────────────────────────┴─────────────────────────────────────┘
+
+   Para generar un PDF:
+   a) Abrir la aplicación y acceder al menú «Informes».
+   b) Seleccionar el tipo de informe en el combo desplegable.
+   c) (Opcional) Aplicar filtros: equipo o ronda.
+   d) Pulsar «Examinar» para elegir la ruta donde guardar el PDF.
+   e) Pulsar «Generar PDF». Se mostrará una barra de progreso.
+   f) Al finalizar, se confirma el éxito y la ruta del PDF generado.
+
+   Tecnología:
+   - Motor: JasperReports vía pyreportjasper (JPype + JVM embebida).
+   - Plantillas: diseñadas con JasperSoft Studio (formato .jrxml).
+   - Conexión a datos: JDBC SQLite (driver incluido en reports/jdbc/).
+   - La generación se ejecuta en un hilo secundario (QThread) para no
+     bloquear la interfaz de usuario.
+
+
+4. ARCHIVOS DE INFORMES
+================================================================================
+
+   reports/jrxml/ — Plantillas .jrxml (editables con JasperSoft Studio)
+   ────────────────────────────────────────────────────────────────────
+   • informe_equipos_jugadores.jrxml
+       Lista los equipos y sus jugadores. Parámetro opcional: P_EQUIPO_ID.
+
+   • informe_partidos_resultados.jrxml
+       Detalle de partidos con resultado, equipos y árbitro.
+       Parámetro opcional: P_RONDA (Octavos, Cuartos, Semifinales, Final).
+
+   • informe_clasificacion_eliminatorias.jrxml
+       Cuadro de eliminatorias con ganador de cada ronda.
+       Parámetro opcional: P_RONDA.
+
+   reports/jdbc/ — Driver JDBC
+   ────────────────────────────────────────────────────────────────────
+   • sqlite-jdbc-3.47.2.0.jar
+       Driver JDBC de SQLite necesario para que JasperReports acceda
+       a la base de datos del torneo.
+
+   Nota sobre archivos .jasper:
+   Los archivos .jasper (plantillas compiladas) se generan automáticamente
+   por pyreportjasper a partir de los .jrxml durante la primera ejecución
+   del informe. Se crean en la misma carpeta que los .jrxml.
+
+   PDFs generados:
+   Los PDFs se guardan en la ruta que el usuario elija en el diálogo
+   de informes. No se incluyen PDFs pregenerados para evitar datos
+   obsoletos; cada PDF se genera en tiempo real con los datos actuales
+   del torneo.
+
+
+5. CÓMO COMPILAR DESDE CÓDIGO FUENTE
+================================================================================
+
+   Requisitos:
+   - Python 3.10+ (recomendado 3.12/3.13)
+   - Java JRE/JDK 11+
+   - pip
+
+   Pasos:
+   1) Crear entorno virtual:
+        python -m venv .venv
+
+   2) Activar entorno:
+        .\.venv\Scripts\activate
+
+   3) Instalar dependencias:
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+
+   4) Instalar librería local:
+        pip install -e ./libs/torneobd_lib
+
+   5) Ejecutar en modo desarrollo:
+        python main.py
+
+   6) Generar ejecutable:
+        build_onefile.bat
+      El .exe queda en dist/TorneoFutbol.exe
+
+
+6. NOTAS IMPORTANTES
+================================================================================
+
+   • La BD del .exe es INDEPENDIENTE de la BD de desarrollo.
+     - Desarrollo: data/torneo.db (dentro del proyecto).
+     - Ejecutable: %LOCALAPPDATA%\TorneoFutbol\data\torneo.db
+
+   • Para resetear la BD del .exe, cerrar la aplicación y borrar:
+       %LOCALAPPDATA%\TorneoFutbol\data\torneo.db
+
+   • Si los informes PDF fallan, verificar:
+     1. Que Java esté instalado: java -version
+     2. Que JAVA_HOME apunte a un JDK/JRE válido.
+     3. Si se ejecuta desde código fuente, que pyreportjasper esté
+        instalado: pip install pyreportjasper
+
+
+================================================================================
+  Fin de la aclaración
+================================================================================
